@@ -1,0 +1,122 @@
+/* ไอคอน — กฎที่เขียนมือของ Now.js (รวมอยู่ใน now.core.min.css)
+
+   รูปไอคอนมาจากฟอนต์ icomoon ใน fonts.css ซึ่ง Kanok สร้างจาก selection.json ทั้งไฟล์ (ห้ามแก้ด้วยมือ)
+   fonts.css มีเฉพาะ @font-face, สไตล์ร่วมของฟอนต์ (font-family, line-height ...) และ .icon-<ชื่อ>:before { content }
+   ไฟล์นี้เก็บส่วนที่เป็นของ Now.js: การจัดวาง, selector อื่นที่ใช้รูปในฟอนต์ และไอคอนที่เป็นตัวอักษร
+
+   สไตล์ร่วมใน fonts.css อยู่ใน :where() (specificity 0) กฎในไฟล์นี้จึงชนะเสมอแม้ fonts.css โหลดทีหลัง
+   หน้าที่ไม่โหลด now.core.min.css แต่ใช้ไอคอน ให้ลิงก์ไฟล์นี้ต่อจาก fonts.css */
+
+/* การจัดวาง: ไอคอนกับข้อความในแท็กเดียวกัน */
+[class^="icon-"],
+[class*=" icon-"] {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+[class^="icon-"]:before,
+[class*=" icon-"]:before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1em;
+}
+
+/* ปุ่มสลับธีม (data-component="config") ไม่มีคลาส icon- จึงต้องใส่สไตล์ของฟอนต์เอง */
+[data-component="config"]:before {
+  font-family: 'icomoon' !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1em;
+}
+[data-component="config"][data-theme-state="light"]:before {
+  content: "\e929";
+}
+[data-component="config"][data-theme-state="dark"]:before {
+  content: "\e9d4";
+}
+
+/* ไอคอนตัวอักษร (ไม่มีรูปในฟอนต์) — ใช้ในแถบเครื่องมือของ RichTextEditor */
+.icon-bold:before {
+  content: "B";
+  font-weight: bold;
+}
+.icon-italic:before {
+  content: "I";
+  font-style: italic;
+}
+.icon-underline:before {
+  content: "U";
+  text-decoration: underline;
+}
+.icon-heading:before {
+  content: "H";
+}
+.icon-paragraph:before {
+  content: "P";
+}
+.icon-fontfamily:before {
+  content: "A";
+}
+.icon-minus:before {
+  content: "-";
+}
+.icon-plus:before {
+  content: "+";
+}
+.icon-omega:before {
+  content: "Ω";
+}
+.icon-strikethrough:before {
+  content: "S";
+  text-decoration: line-through;
+}
+.icon-minus:before,
+.icon-plus:before {
+  font-family: monospace !important;
+  font-weight: 700;
+}
+.icon-superscript:before {
+  content: "A²";
+}
+.icon-subscript:before {
+  content: "A₂";
+}
+.icon-ltr:before {
+  content: "LTR";
+  font-size: 0.6em;
+  letter-spacing: 0.02em;
+}
+.icon-rtl:before {
+  content: "RTL";
+  font-size: 0.6em;
+  letter-spacing: 0.02em;
+}
+.icon-strikethrough:before,
+.icon-underline:before,
+.icon-italic:before,
+.icon-bold:before,
+.icon-heading:before,
+.icon-paragraph:before,
+.icon-fontfamily:before,
+.icon-superscript:before,
+.icon-subscript:before,
+.icon-ltr:before,
+.icon-rtl:before {
+  font-family: Arial !important;
+}
+.icon-amp:before {
+  content: "⚡";
+}
+.icon-mention:before {
+  content: "@";
+  font-family: Arial !important;
+}
