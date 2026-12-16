@@ -233,10 +233,26 @@ class PostgreSQLDriver implements DriverInterface
         // this session. Guard so callers get '0' rather than a fatal error.
         // (For reliable IDs on PG, pass the sequence name or use INSERT ...
         // RETURNING.)
+        // Inside a transaction a failed lastval() also aborts the transaction,
+        // so every later statement failed with 25P02 (e.g. inserting rows that
+        // carry their own id, like category). Ask under a savepoint and roll
+        // back to it on failure so the transaction stays usable.
+        $guard = $name === null && $this->pdo->inTransaction();
+        if ($guard) {
+            $this->pdo->exec('SAVEPOINT kotchasan_last_insert_id');
+        }
         try {
-            return (string) $this->pdo->lastInsertId($name);
+            $id = (string) $this->pdo->lastInsertId($name);
+            if ($guard) {
+                $this->pdo->exec('RELEASE SAVEPOINT kotchasan_last_insert_id');
+            }
+            return $id;
         } catch (\PDOException $e) {
             $this->lastError = $e->getMessage();
+            if ($guard) {
+                $this->pdo->exec('ROLLBACK TO SAVEPOINT kotchasan_last_insert_id');
+                $this->pdo->exec('RELEASE SAVEPOINT kotchasan_last_insert_id');
+            }
             return '0';
         }
     }

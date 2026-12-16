@@ -201,9 +201,10 @@ class DB
     {
         // selectRaw, not select('1 as _exists'): select() quotes every column
         // name, so the literal became `1` and MySQL rejected it as an unknown
-        // column — every exists() call threw instead of answering
+        // column — every exists() call threw instead of answering. The alias
+        // stays unquoted: backticks are MySQL-only and PostgreSQL rejected them
         $builder = $this->database->createQuery()
-            ->selectRaw('1 AS `_exists`')
+            ->selectRaw('1 AS _exists')
             ->from($table)
             ->where($where)
             ->limit(1);
