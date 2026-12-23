@@ -49,7 +49,7 @@
     // หรือแก้ admin.js ของโมดูลแล้วผู้ใช้ยังได้ไฟล์เดิม · ใช้เลขเดียวทุกไฟล์ เพราะ js/main.js (versionedUrl)
     // และ feature bundle ของ Now.js ติดเลขของตัวเองให้ไฟล์อื่นต่อ
     $assetsTime = 0;
-    foreach (['Now/dist/*', 'Now/css/*.css', 'css/*.css', 'js/*.js', 'modules/*/admin.js', 'modules/*/styles.css', 'templates/*/styles.css'] as $pattern) {
+    foreach (['Now/dist/*', 'Now/css/*.css', 'css/*.css', 'js/*.js', 'modules/*/*.js', 'modules/*/*.css', 'templates/*/styles.css'] as $pattern) {
         foreach (glob(__DIR__.'/'.$pattern) ?: [] as $file) {
             $assetsTime = max($assetsTime, (int) filemtime($file));
         }
@@ -113,6 +113,7 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="css/styles.css?v=<?php echo $reversion; ?>">
 
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=<?php echo $reversion; ?>">
   <!-- PWA -->
   <link rel="manifest" href="manifest.php?v=<?php echo $reversion; ?>">
   <meta name="theme-color" content="<?php echo htmlspecialchars($themeColor, ENT_QUOTES); ?>">
