@@ -137,7 +137,11 @@ class Kotchasan extends Kotchasan\KBase
         }
 
         // Initialize database query cache if enabled
-        if (defined('DB_CACHE') && DB_CACHE) {
+        // An application whose own default lifetime is above 0 (Gcms\Config) reads a 0
+        // saved in the settings as "disabled", which is what the settings page says
+        $cacheDefault = (int) (get_class_vars(get_class(self::$cfg))['cache_expire'] ?? 0);
+        $cacheOff = $cacheDefault > 0 && (int) (self::$cfg->cache_expire ?? 0) === 0;
+        if (defined('DB_CACHE') && DB_CACHE && !$cacheOff) {
             // Define cache constants based on configuration if not already defined (default 3600 seconds)
             if (!defined('CACHE_TTL')) {
                 // cache_expire is 0 in Kotchasan\Config unless the site sets it, and a TTL

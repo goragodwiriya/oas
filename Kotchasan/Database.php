@@ -656,7 +656,12 @@ class Database
      */
     public function commit(): bool
     {
-        return $this->connection->getDriver()->commit();
+        $result = $this->connection->getDriver()->commit();
+        // The writes emptied the cache before the commit: a request in between read
+        // and cached the old rows
+        $this->invalidateQueryCache();
+
+        return $result;
     }
 
     /**
@@ -666,7 +671,11 @@ class Database
      */
     public function rollback(): bool
     {
-        return $this->connection->getDriver()->rollback();
+        $result = $this->connection->getDriver()->rollback();
+        // Rows this request read and cached inside the transaction never came to be
+        $this->invalidateQueryCache();
+
+        return $result;
     }
 
     /**
