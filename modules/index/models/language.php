@@ -71,7 +71,7 @@ class Model extends \Kotchasan\Model
             if ($data) {
                 if ($data->type === 'array') {
                     foreach ($languages as $lng) {
-                        $ds = json_decode($data->$lng, true);
+                        $ds = \Index\Languages\Model::decodeArray((string) $data->$lng);
                         if (is_array($ds)) {
                             foreach ($ds as $k => $value) {
                                 $data->translate[$k]['key'] = $k;

@@ -172,10 +172,10 @@ class Controller extends ApiController
             } else {
                 // Not an admin cannot update these fields
                 $save['username'] = $user->username;
-                $save['permission'] = $user->permission;
                 $save['status'] = $user->status;
                 $save['active'] = $user->active;
-                unset($save['metas']);
+                // permission is parsed for display. Never write it back from a self-service profile.
+                unset($save['permission'], $save['metas']);
             }
 
             if (!\Index\Users\Model::canChangeStatus($login, $user->id)) {
@@ -268,8 +268,7 @@ class Controller extends ApiController
                 // Log
                 \Index\Log\Model::add($save['id'], 'index', 'Save', 'Edit user: '.$save['id'], $login->id);
 
-                // Redirect to previous page
-                return $this->redirectResponse('/users', 'Saved successfully');
+                return $this->redirectResponse($isAdmin ? '/users' : 'reload', 'Saved successfully');
             }
 
             // Error response

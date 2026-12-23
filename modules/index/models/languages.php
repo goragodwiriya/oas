@@ -565,9 +565,6 @@ class Model extends \Kotchasan\Model
             ];
         }
 
-        // Always rebuild from latest DB state by clearing old generated files first.
-        self::clearExportArtifacts($basePath, $extension);
-
         // Group translations by language
         $translations = [];
         foreach ($languageColumns as $lang) {
@@ -591,30 +588,42 @@ class Model extends \Kotchasan\Model
             }
         }
 
-        // Write files
-        $filesWritten = [];
-        $errors = [];
-
+        // Render every file in memory first. Existing files are not touched until
+        // all content is known to be valid: the old way (delete, then write) left
+        // the language folder empty when a write failed halfway, and that folder
+        // is also what the import reads back.
+        $contents = [];
         foreach ($translations as $lang => $data) {
             if (empty($data)) {
                 continue;
             }
 
-            $file = $basePath.$lang.'.'.$extension;
-
             if ($extension === 'json') {
                 $content = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                // json_encode() returns false on malformed UTF-8. Written to disk,
+                // that becomes a zero byte language file.
+                if ($content === false) {
+                    return [
+                        'success' => false,
+                        'message' => sprintf('Cannot encode %s.json (%s)', $lang, json_last_error_msg())
+                    ];
+                }
             } else {
                 // PHP format
                 $content = self::generatePhpContent($lang, $data);
             }
 
-            if (file_put_contents($file, $content) !== false) {
-                $filesWritten[] = $lang.'.'.$extension;
+            $contents[$lang] = $content;
+        }
 
-                if (function_exists('opcache_invalidate')) {
-                    opcache_invalidate($file);
-                }
+        // Write files
+        $filesWritten = [];
+        $errors = [];
+
+        foreach ($contents as $lang => $content) {
+            if (self::writeExportFile($basePath.$lang.'.'.$extension, $content)) {
+                $filesWritten[] = $lang.'.'.$extension;
             } else {
                 $errors[] = $lang.'.'.$extension;
             }
@@ -622,13 +631,16 @@ class Model extends \Kotchasan\Model
 
         if (!empty($errors)) {
             return [
-                'success' => !empty($filesWritten),
+                'success' => false,
                 'message' => sprintf('Written: %d, Failed: %d (%s)',
                     count($filesWritten),
                     count($errors),
                     implode(', ', $errors))
             ];
         }
+
+        // Drop locales that this export no longer produces
+        self::cleanupExportArtifacts($basePath, $extension, array_keys($contents));
 
         return [
             'success' => true,
@@ -639,7 +651,46 @@ class Model extends \Kotchasan\Model
     }
 
     /**
-     * Remove all generated language artifacts before rebuilding from DB.
+     * Write a generated language file atomically.
+     *
+     * The content goes to a temporary file in the same folder and replaces the
+     * file only after the whole payload reached the disk, so a failed write never
+     * leaves a truncated or zero byte language file behind.
+     *
+     * @param string $file
+     * @param string $content
+     *
+     * @return bool
+     */
+    private static function writeExportFile($file, $content)
+    {
+        $temp = $file.'.'.getmypid().'.tmp';
+        $written = @file_put_contents($temp, $content, LOCK_EX);
+
+        if ($written === false || $written !== strlen($content)) {
+            @unlink($temp);
+
+            return false;
+        }
+
+        // Keep the permissions of the file being replaced (a new file gets 0644)
+        @chmod($temp, is_file($file) ? fileperms($file) & 0777 : 0644);
+
+        if (!@rename($temp, $file)) {
+            @unlink($temp);
+
+            return false;
+        }
+
+        if (function_exists('opcache_invalidate')) {
+            opcache_invalidate($file, true);
+        }
+
+        return true;
+    }
+
+    /**
+     * Remove every generated language file (the table holds no translation).
      *
      * @param string $basePath
      * @param string $extension
@@ -731,6 +782,29 @@ class Model extends \Kotchasan\Model
     }
 
     /**
+     * Older translation files stored numeric keys as a list of [key, label] pairs.
+     * Read these rows without changing the key or flattening normal arrays.
+     */
+    public static function decodeArray(string $value)
+    {
+        $items = json_decode($value, true);
+        if (!is_array($items) || !isset($items[0]) || !is_array($items[0])) {
+            return $items;
+        }
+        $labels = [];
+        foreach ($items as $pair) {
+            if (!is_array($pair) || array_keys($pair) !== [0, 1]
+                || (!is_string($pair[0]) && !is_int($pair[0])) || !is_string($pair[1])
+                || isset($labels[$pair[0]])) {
+                return $items;
+            }
+            $labels[$pair[0]] = $pair[1];
+        }
+
+        return $labels;
+    }
+
+    /**
      * Restore value from stored format
      *
      * @param string $value Stored value
@@ -741,7 +815,7 @@ class Model extends \Kotchasan\Model
     private static function restoreValue($value, $type)
     {
         if ($type === 'array') {
-            $decoded = json_decode($value, true);
+            $decoded = self::decodeArray($value);
             if (is_array($decoded) && $decoded !== [] && count(array_filter(array_keys($decoded), 'is_int')) === count($decoded)) {
                 // MONTH_LONG etc. — an array edited on screen came back ordered 1, 10, 11, 12, 2 ...
                 ksort($decoded, SORT_NUMERIC);
