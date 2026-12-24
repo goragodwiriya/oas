@@ -22,7 +22,8 @@ class Router extends \Kotchasan\KBase
         // controllers after their source sheet (sheet1) and de-duplicate
         // colliding names with a numeric suffix (products2). Without 0-9 the
         // match stops at the digit and routes to the wrong class.
-        '/(api)(\.php)?\/([a-z0-9]+)\/([a-z0-9\-_]+)(\/([0-9a-z\-_]+))?/i' => ['_dir', '', 'module', 'method', '', 'action'],
+        // "api" must be a whole path segment: /xapi/index/auth is not an API path.
+        '/(?:^|\/)(api)(\.php)?\/([a-z0-9]+)\/([a-z0-9\-_]+)(\/([0-9a-z\-_]+))?/i' => ['_dir', '', 'module', 'method', '', 'action'],
         // index.php/module/controller|model/folder/_dir/_method
         '/^[a-z0-9]+\.php\/([a-z]+)\/(controller|model)(\/([\/a-z0-9_]+)\/([a-z0-9_]+))?$/i' => ['module', '_mvc', '', '_dir', '_method'],
         // index/model/_dir
@@ -49,6 +50,14 @@ class Router extends \Kotchasan\KBase
     protected $reservedKeys = ['_class', '_method', '_mvc', '_dir'];
 
     /**
+     * ชื่อ attribute ของ Request ที่เก็บค่าซึ่งได้จาก path เท่านั้น
+     *
+     * query string ของผู้เรียกปนกับค่าจากกฎใน getQueryParams() และชนะเมื่อชื่อซ้ำกัน
+     * ใครที่ต้องรู้ว่า "URL นี้ชี้ไปที่ไหน" (ApiController::index()) จึงต้องอ่านจากที่นี่
+     */
+    const ROUTE_ATTRIBUTE = 'route';
+
+    /**
      * Initialize the Router.
      *
      * @param string $className The class to receive values from the Router.
@@ -68,34 +77,46 @@ class Router extends \Kotchasan\KBase
             unset($queryParams[$_key]);
         }
 
-        // Check for modules
-        $modules = $this->parseRoutes(self::$request->getUri()->getPath(), $queryParams);
+        // ⚠️ ปลายทางมาจาก path เท่านั้น ถ้าปล่อยให้ ?module=&method= ใน query เลือกคลาสได้
+        // ด่านที่ตรวจจาก path (เช่นคอนโซลกลางของระบบหลายไซต์) จะถูกข้ามด้วย
+        // /api/index/auth?module=sysadmin&method=customers
+        $route = $this->parseRoutes(self::$request->getUri()->getPath(), []);
+        // ค่าที่คอนโทรลเลอร์อ่านได้ — query ของผู้เรียกชนะเหมือนเดิม เป็นข้อมูล ไม่ใช่เส้นทาง
+        $modules = $queryParams + $route;
 
         if ($lockController) {
             // ไฟล์ทางเข้าที่มีไว้เสิร์ฟคอนโทรลเลอร์ตัวเดียว — เส้นทางแบบ MVC เก่า
             // (export.php/module/controller/dir/method) ต้องไม่พาไปคลาสอื่น
             $method = 'index';
-        } elseif (isset($modules['module']) && isset($modules['_mvc']) && isset($modules['_dir'])) {
-            // Class from URL
-            $className = str_replace(' ', '\\', ucwords($modules['module'].' '.str_replace(['\\', '/'], ' ', $modules['_dir']).' '.$modules['_mvc']));
-            $method = empty($modules['_method']) ? 'index' : $modules['_method'];
-        } elseif (isset($modules['_class']) && isset($modules['_method'])) {
+        } elseif (isset($route['_class']) && isset($route['_method'])) {
             // Specify the Class and Method directly
             // Custom Router rules must be written to constrain it
-            $className = str_replace('/', '\\', $modules['_class']);
-            $method = $modules['_method'];
-        } elseif (isset($modules['_dir']) && $modules['_dir'] === 'api') {
+            $className = str_replace('/', '\\', $route['_class']);
+            $method = $route['_method'];
+        } elseif ($this->isApiEntry() || (isset($route['_dir']) && $route['_dir'] === 'api')) {
             // API call Kotchasan\ApiController::index
+            // api.php เสิร์ฟเฉพาะ API: path แบบ MVC (api.php/-/module/controller/dir) ต้องไม่เรียก
+            // คลาสตรง ๆ เพราะจะข้าม api_ips และด่านของ ApiController ทั้งหมด
             $className = '\\Kotchasan\\ApiController';
             $method = 'index';
-            // If action is numeric, treat it as an ID and set method to index
-            if (!empty($modules['action']) && preg_match('/^[0-9]+$/', $modules['action'])) {
-                $modules['id'] = (int) $modules['action'];
-                $modules['action'] = 'index';
+            if (!isset($route['_dir']) || $route['_dir'] !== 'api') {
+                $route = [];
             }
+            // If action is numeric, treat it as an ID and set method to index
+            if (!empty($route['action']) && preg_match('/^[0-9]+$/', $route['action'])) {
+                $modules['id'] = (int) $route['action'];
+                $route['action'] = 'index';
+                if (!isset($queryParams['action'])) {
+                    $modules['action'] = 'index';
+                }
+            }
+        } elseif (isset($route['module']) && isset($route['_mvc']) && isset($route['_dir'])) {
+            // Class from URL
+            $className = str_replace(' ', '\\', ucwords($route['module'].' '.str_replace(['\\', '/'], ' ', $route['_dir']).' '.$route['_mvc']));
+            $method = empty($route['_method']) ? 'index' : $route['_method'];
         } else {
             // No specified method, call the index method
-            $method = empty($modules['_method']) ? 'index' : $modules['_method'];
+            $method = empty($route['_method']) ? 'index' : $route['_method'];
         }
 
         if (!class_exists($className)) {
@@ -105,7 +126,7 @@ class Router extends \Kotchasan\KBase
             // Create the class
             $obj = new $className();
             // Call the method and get response
-            $response = $obj->$method(self::$request->withQueryParams($modules));
+            $response = $obj->$method(self::$request->withQueryParams($modules)->withAttribute(self::ROUTE_ATTRIBUTE, $route));
             // Send the response if it's a Response object
             if ($response instanceof \Kotchasan\Http\Response) {
                 $response->send();
@@ -116,6 +137,19 @@ class Router extends \Kotchasan\KBase
         }
 
         return $this;
+    }
+
+    /**
+     * คำขอนี้เข้ามาทาง api.php หรือไม่ (ดูจากไฟล์ที่รันจริง ไม่ใช่จาก URL ซึ่งผู้เรียกเขียนได้
+     * หลายแบบ เช่น //api.php/... หรือ /x/../api.php/...)
+     *
+     * @return bool
+     */
+    protected function isApiEntry()
+    {
+        $script = $_SERVER['SCRIPT_FILENAME'] ?? '';
+
+        return basename($script === '' ? ($_SERVER['SCRIPT_NAME'] ?? '') : $script) === 'api.php';
     }
 
     /**
@@ -178,10 +212,14 @@ class Router extends \Kotchasan\KBase
         }
 
         if (!empty($my_path) && !preg_match('/^[a-z0-9]+\.php$/i', $my_path)) {
-            $my_path = rawurldecode($my_path);
+            $raw_path = $my_path;
+            $my_path = rawurldecode($raw_path);
 
             foreach ($this->rules as $patt => $items) {
-                if (preg_match($patt, $my_path, $match)) {
+                // กฎของ API (ค่าแรกคือ _dir) เทียบกับ path ที่ยังไม่ถอด %xx — ชื่อโมดูลเป็น a-z0-9 ล้วน
+                // ไม่มีเหตุให้ถูกเข้ารหัส ถ้ายอมให้ /api/%73ysadmin/... ผ่าน ด่านที่ตรวจ REQUEST_URI
+                // จะเห็นคนละชื่อกับที่ถูกเรียกจริง
+                if (preg_match($patt, reset($items) === '_dir' ? $raw_path : $my_path, $match)) {
                     foreach ($items as $i => $key) {
                         if (!empty($key) && isset($match[$i + 1]) && !isset($modules[$key])) {
                             $value = $match[$i + 1];

@@ -60,6 +60,30 @@ class ApiController extends \Kotchasan\KBase
     }
 
     /**
+     * The module, method and action this request is routed to.
+     *
+     * Kotchasan\Router puts what the path says in the request attribute "route".
+     * The query string is read only when index() is called without the router.
+     *
+     * @param Request $request
+     *
+     * @return array{module: string, method: string, action: string}
+     */
+    private static function routeFrom(Request $request)
+    {
+        $route = $request->getAttribute(Router::ROUTE_ATTRIBUTE);
+        if (!is_array($route)) {
+            $route = $request->getQueryParams();
+        }
+        $result = [];
+        foreach (['module' => '', 'method' => '', 'action' => 'index'] as $key => $default) {
+            $result[$key] = isset($route[$key]) && is_string($route[$key]) ? $route[$key] : $default;
+        }
+
+        return $result;
+    }
+
+    /**
      * API Controller index action - Router for API endpoints.
      *
      * @param Request $request The HTTP request object.
@@ -94,14 +118,17 @@ class ApiController extends \Kotchasan\KBase
             ];
         } elseif (in_array('0.0.0.0', self::$cfg->api_ips) || in_array($request->getClientIp(), self::$cfg->api_ips)) {
             try {
-                // Get values from the router - support both patterns:
+                // The path decides the endpoint. The query string is data for the
+                // controller: ?module=, ?method= and ?action= must not pick another
+                // class than the one the URL (and any guard that reads it) names.
+                $route = self::routeFrom($request);
                 // Digits are part of legitimate class and method names —
                 // stripping them silently resolves to a different class than
                 // the URL asked for (sheet1 -> Sheet) and reports a confusing
                 // 404 for a controller that does exist.
-                $module = $request->get('module')->filter('a-z0-9');
-                $method = $request->get('method')->filter('a-zA-Z0-9');
-                $action = $request->get('action', 'index')->filter('a-zA-Z0-9');
+                $module = Text::filter($route['module'], 'a-z0-9');
+                $method = Text::filter($route['method'], 'a-zA-Z0-9');
+                $action = Text::filter($route['action'], 'a-zA-Z0-9');
 
                 // Validate required route parts
                 if (empty($module) || empty($method)) {
@@ -114,7 +141,9 @@ class ApiController extends \Kotchasan\KBase
                     // Try Controller pattern first (v1/auth/login -> V1\Auth\Controller::login)
                     $controllerClass = ucfirst($module).'\\'.ucfirst($method).'\\Controller';
 
-                    if (class_exists($controllerClass) && self::isRoutableAction($controllerClass, $action)) {
+                    // A module name that lost characters to the filter is another module:
+                    // /api/sysadmiNn/... must not reach Sysadmin
+                    if ($module === $route['module'] && class_exists($controllerClass) && self::isRoutableAction($controllerClass, $action)) {
                         // Instantiate controller and call method
                         $controller = new $controllerClass();
                         $result = $controller->$action($request);
