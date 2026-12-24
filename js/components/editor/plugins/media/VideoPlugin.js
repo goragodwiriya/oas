@@ -11,7 +11,7 @@ import EventBus from '../../core/EventBus.js';
 class VideoDialog extends BaseDialog {
   constructor(editor) {
     super(editor, {
-      title: 'Insert Video',
+      title: 'Insert video',
       width: 500
     });
   }

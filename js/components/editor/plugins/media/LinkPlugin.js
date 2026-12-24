@@ -16,7 +16,7 @@ class LinkDialog extends BaseDialog {
    */
   constructor(editor, options = {}) {
     super(editor, {
-      title: 'Insert Link',
+      title: 'Insert link',
       width: 440
     });
     this.pluginOptions = options;

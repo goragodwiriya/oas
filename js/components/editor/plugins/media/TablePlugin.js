@@ -20,7 +20,7 @@ const CLASS_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 class TableDialog extends BaseDialog {
   constructor(editor, options = {}) {
     super(editor, {
-      title: 'Insert Table',
+      title: 'Insert table',
       width: 420
     });
 
@@ -42,7 +42,7 @@ class TableDialog extends BaseDialog {
     if (this.headerField) this.headerField.style.display = isInsert ? '' : 'none';
 
     if (this.dialog) {
-      this.setTitle(this.mode === 'edit' ? this.translate('Table Properties') : this.translate('Insert Table'));
+      this.setTitle(this.mode === 'edit' ? this.translate('Table properties') : this.translate('Insert table'));
     }
   }
 

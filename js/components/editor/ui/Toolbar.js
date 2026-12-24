@@ -789,7 +789,7 @@ Toolbar.buttonDefinitions = {
   },
   sourceView: {
     icon: 'icon-file',
-    title: 'Source code'
+    title: 'Source Code'
   },
   fullscreen: {
     icon: 'icon-fullscreen',

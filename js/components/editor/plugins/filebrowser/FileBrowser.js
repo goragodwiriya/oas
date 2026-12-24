@@ -1969,7 +1969,7 @@ class FileBrowser {
 
   async renameFile(path, type) {
     const name = path.split('/').pop();
-    const newName = prompt(window.translate('Please specify a new name for {type}', {type: type === 'folder' ? 'folder' : 'file'}), name);
+    const newName = prompt(window.translate('Please specify a new name for {type}', {type: window.translate(type === 'folder' ? 'Folder' : 'File').toLowerCase()}), name);
 
     if (!newName || newName === name) return;
 
@@ -2019,7 +2019,7 @@ class FileBrowser {
     const isFolder = type === 'folder';
 
     let message = window.translate('Want to delete {type} "{name}" or not?', {
-      type: isFolder ? 'folder' : 'file',
+      type: window.translate(isFolder ? 'Folder' : 'File').toLowerCase(),
       name
     });
     if (isFolder) {

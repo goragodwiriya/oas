@@ -11,7 +11,7 @@ import EventBus from '../../core/EventBus.js';
 class FindReplaceDialog extends BaseDialog {
   constructor(editor, plugin) {
     super(editor, {
-      title: 'Find and Replace',
+      title: 'Find and replace',
       width: 450,
       closeOnEscape: false // Handle ESC differently
     });
@@ -114,7 +114,7 @@ class FindReplaceDialog extends BaseDialog {
     const replaceAllBtn = document.createElement('button');
     replaceAllBtn.type = 'button';
     replaceAllBtn.className = 'rte-dialog-btn rte-dialog-btn-primary';
-    replaceAllBtn.textContent = this.translate('Replace All');
+    replaceAllBtn.textContent = this.translate('Replace all');
     replaceAllBtn.addEventListener('click', () => this.plugin.replaceAll());
 
     // Close button

@@ -13,7 +13,7 @@ import {readEmbed, toEditable} from '../../core/HeldContent.js';
 class IframeDialog extends BaseDialog {
   constructor(editor) {
     super(editor, {
-      title: 'Insert Iframe',
+      title: 'Insert iframe',
       width: 540
     });
   }
@@ -22,7 +22,7 @@ class IframeDialog extends BaseDialog {
     // --- Source type toggle ---
     this.modeField = this.createField({
       type: 'select',
-      label: 'Source type',
+      label: 'Source Type',
       id: 'rte-iframe-mode',
       options: [
         {label: 'URL', value: 'url'},

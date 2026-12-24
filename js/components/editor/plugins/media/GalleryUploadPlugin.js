@@ -20,7 +20,7 @@ import EventBus from '../../core/EventBus.js';
 class GalleryDialog extends BaseDialog {
   constructor(editor, pluginOptions = {}) {
     super(editor, {
-      title: 'Upload Gallery',
+      title: 'Upload gallery',
       width: 560
     });
     this.pluginOptions = pluginOptions;
@@ -222,7 +222,7 @@ class GalleryDialog extends BaseDialog {
       this._loadFromElement(this.editTarget);
       if (titleEl) titleEl.textContent = window.translate?.('Edit Gallery') || 'Edit Gallery';
     } else {
-      if (titleEl) titleEl.textContent = window.translate?.('Upload Gallery') || 'Upload Gallery';
+      if (titleEl) titleEl.textContent = window.translate?.('Upload gallery') || 'Upload gallery';
     }
 
     this.updateConfirmState();

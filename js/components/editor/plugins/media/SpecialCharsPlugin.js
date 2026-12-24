@@ -11,7 +11,7 @@ import EventBus from '../../core/EventBus.js';
 class SpecialCharsDialog extends BaseDialog {
   constructor(editor, plugin) {
     super(editor, {
-      title: 'Special Characters',
+      title: 'Special characters',
       width: 500
     });
     this.plugin = plugin;
