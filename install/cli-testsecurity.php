@@ -494,6 +494,15 @@ $root = $auth::authenticate('admin@test.local', 'Admin-Pass-1', '127.0.0.1', ['u
 check('id 1 ที่ active=0 refresh ได้ (กฎเดียวกับ login)', !empty($root['success']) && !empty($auth::refreshAccessToken($root['refresh_token'], [])['success']), $root);
 $pdo->exec("UPDATE `{$prefix}_user` SET `active` = 1 WHERE `id` = 1");
 
+// ตารางนับการล็อกอินผิดใช้ไม่ได้ → ถือว่าถูกล็อก (เดิมตอบว่าไม่ล็อก การจำกัดจำนวนครั้งหายไปโดยไม่มีใครรู้)
+$pdo->exec("RENAME TABLE `{$prefix}_login_attempt` TO `{$prefix}_login_attempt_off`");
+$errorLog = ini_set('error_log', $scratch.'login-attempt.log');
+$lockedWithoutTable = \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1');
+ini_set('error_log', (string) $errorLog);
+$pdo->exec("RENAME TABLE `{$prefix}_login_attempt_off` TO `{$prefix}_login_attempt`");
+check('ตาราง login_attempt ใช้ไม่ได้ → ล็อก ไม่ปล่อยผ่าน · กลับมาแล้วไม่ล็อก', $lockedWithoutTable === true
+    && \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1') === false, $lockedWithoutTable);
+
 // รายการเพิกถอน: การเขียนพร้อมกันไม่ทับกัน · ล้างแคชไม่ลบ
 $store = $auth::getRevokedStorePath();
 $revoke = new ReflectionMethod($auth, 'revokeTokenPayload');
