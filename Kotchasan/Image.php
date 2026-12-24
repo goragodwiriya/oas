@@ -17,9 +17,9 @@ namespace Kotchasan;
 class Image
 {
     /**
-     * @var int Largest width x height that is opened (see canOpen())
+     * @var int Largest width x height that is resized, about 50 megapixels (a phone's full-size photo)
      */
-    const MAX_PIXELS = 40000000;
+    const MAX_PIXELS = 52000000;
 
     /**
      * @var int Image quality (0-100) for JPEG or WEBP. Default is 75.
@@ -70,11 +70,9 @@ class Image
     }
 
     /**
-     * Opening a picture takes about 4 bytes per pixel, outside PHP's memory_limit, whatever the size of the file:
-     * a file of 80 KB can take gigabytes. Check width x height before any imagecreatefrom...()
+     * Check the size of a picture. Call it before imagecreatefrom...()
      *
-     * @param array $info result of getimagesize()
-     *
+     * @param array $info Result of getimagesize()
      * @return bool
      */
     public static function canOpen(array $info)

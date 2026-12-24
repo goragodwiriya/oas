@@ -527,8 +527,8 @@ function resizeUploadedImage(array $fileInfo, $baseDir, array $config)
 
     // Check current dimensions
     $imageSize = @getimagesize($fullPath);
-    if (!$imageSize) {
-        return $fileInfo;
+    if (!$imageSize || !\Kotchasan\Image::canOpen($imageSize)) {
+        return $fileInfo; // Unreadable or too large to resize: keep the original
     }
 
     $width = $imageSize[0];
