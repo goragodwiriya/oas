@@ -13,7 +13,7 @@ import {uploadFile} from './upload.js';
 class ImageDialog extends BaseDialog {
   constructor(editor, options = {}) {
     super(editor, {
-      title: 'Insert Image',
+      title: 'Insert image',
       width: 500
     });
     this.pluginOptions = options;
@@ -281,7 +281,7 @@ class ImageDialog extends BaseDialog {
       widthInput.placeholder = '100%, 600px, …';
       heightInput.placeholder = '400px, …';
     } else {
-      this.setTitle(this.translate('Insert Image'));
+      this.setTitle(this.translate('Insert image'));
       if (this.widthLabel) this.widthLabel.textContent = this.translate('Width');
       if (this.heightLabel) this.heightLabel.textContent = this.translate('Height');
       widthInput.placeholder = 'Auto';
