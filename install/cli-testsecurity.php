@@ -494,14 +494,29 @@ $root = $auth::authenticate('admin@test.local', 'Admin-Pass-1', '127.0.0.1', ['u
 check('id 1 ที่ active=0 refresh ได้ (กฎเดียวกับ login)', !empty($root['success']) && !empty($auth::refreshAccessToken($root['refresh_token'], [])['success']), $root);
 $pdo->exec("UPDATE `{$prefix}_user` SET `active` = 1 WHERE `id` = 1");
 
-// ตารางนับการล็อกอินผิดใช้ไม่ได้ → ถือว่าถูกล็อก (เดิมตอบว่าไม่ล็อก การจำกัดจำนวนครั้งหายไปโดยไม่มีใครรู้)
-$pdo->exec("RENAME TABLE `{$prefix}_login_attempt` TO `{$prefix}_login_attempt_off`");
+// ตารางนับการล็อกอินผิดอ่านไม่ได้ → ถือว่าถูกล็อก (เดิมตอบว่าไม่ล็อก การจำกัดจำนวนครั้งหายไปโดยไม่มีใครรู้)
 $errorLog = ini_set('error_log', $scratch.'login-attempt.log');
-$lockedWithoutTable = \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1');
-ini_set('error_log', (string) $errorLog);
+$pdo->exec("ALTER TABLE `{$prefix}_login_attempt` CHANGE `attempted_at` `attempted_off` datetime NOT NULL");
+$brokenTable = \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1');
+$pdo->exec("ALTER TABLE `{$prefix}_login_attempt` CHANGE `attempted_off` `attempted_at` datetime NOT NULL");
+check('ตาราง login_attempt อ่านไม่ได้ → ล็อก ไม่ปล่อยผ่าน · กลับมาแล้วไม่ล็อก', $brokenTable === true
+    && \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1') === false, $brokenTable);
+// ไซต์ที่ย้ายมาจากรุ่นเก่าไม่มีตารางนี้ → สร้างให้เอง (ถ้าล็อกจะเข้าระบบไม่ได้ทั้งเว็บ) แล้วนับต่อได้ทันที
+$createSql = function () use ($pdo, $prefix) {
+    return preg_replace('/ (AUTO_INCREMENT=\d+|COLLATE[= ]\w+)/', '', $pdo->query("SHOW CREATE TABLE `{$prefix}_login_attempt`")->fetchColumn(1));
+};
+$installed = $createSql();
+$pdo->exec("RENAME TABLE `{$prefix}_login_attempt` TO `{$prefix}_login_attempt_off`");
+$missingTable = \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1');
+$created = $pdo->query("SHOW TABLES LIKE '{$prefix}\\_login\\_attempt'")->fetchColumn() !== false;
+for ($i = 0; $created && $i < 50 && !\Gcms\LoginAttempt::isLocked('missing@test.local', '198.51.100.77'); $i++) {
+    \Gcms\LoginAttempt::record('missing@test.local', '198.51.100.77', 'cli-testsecurity');
+}
+check('ไม่มีตาราง login_attempt → สร้างให้ ไม่ล็อกทั้งเว็บ · โครงสร้างเท่าตัวติดตั้ง · เดาผิดครบจำนวนแล้วล็อก', $missingTable === false && $created
+    && $createSql() === $installed && $i > 1 && $i < 50, [$i, $missingTable, $created, $created ? $createSql() : '', $installed]);
+$pdo->exec("DROP TABLE IF EXISTS `{$prefix}_login_attempt`");
 $pdo->exec("RENAME TABLE `{$prefix}_login_attempt_off` TO `{$prefix}_login_attempt`");
-check('ตาราง login_attempt ใช้ไม่ได้ → ล็อก ไม่ปล่อยผ่าน · กลับมาแล้วไม่ล็อก', $lockedWithoutTable === true
-    && \Gcms\LoginAttempt::isLocked('modern@test.local', '127.0.0.1') === false, $lockedWithoutTable);
+ini_set('error_log', (string) $errorLog);
 
 // รายการเพิกถอน: การเขียนพร้อมกันไม่ทับกัน · ล้างแคชไม่ลบ
 $store = $auth::getRevokedStorePath();

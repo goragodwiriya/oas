@@ -272,6 +272,13 @@ class LoginAttempt extends \Kotchasan\KBase
 
             return false;
         } catch (\Exception $e) {
+            // A site that came from an older version may not have the table yet. That is
+            // not a hidden brute-force: locking here would shut every member out for good.
+            if (self::isMissingTable($e)) {
+                self::createTable();
+
+                return false;
+            }
             // Fail CLOSED: if the attempt store is unavailable we cannot rule out
             // an ongoing brute-force, so treat the account/IP as locked. This does
             // not add a DoS surface — authenticate() needs the same database to
@@ -352,6 +359,45 @@ class LoginAttempt extends \Kotchasan\KBase
         $userRemaining = $normalized !== '' ? self::remainingForScope('username', $normalized) : 0;
 
         return max($ipRemaining, $userRemaining);
+    }
+
+    /**
+     * The database says the table does not exist (MySQL and SQL Server 42S02,
+     * PostgreSQL 42P01, SQLite "no such table"), as opposed to a table that
+     * exists and cannot be read.
+     *
+     * @param \Exception $e
+     *
+     * @return bool
+     */
+    private static function isMissingTable(\Exception $e)
+    {
+        return (bool) preg_match('/\b(42S02|42P01)\b|no such table/i', $e->getMessage());
+    }
+
+    /**
+     * Create the table as install/core.sql does. MySQL only: the other databases
+     * have had it since their first install.
+     *
+     * @return void
+     */
+    private static function createTable()
+    {
+        try {
+            $db = \Kotchasan\DB::create();
+            $db->raw('CREATE TABLE IF NOT EXISTS `'.$db->getTableName('login_attempt').'` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `username` varchar(255) NOT NULL DEFAULT \'\',
+                `ip_address` varchar(45) NOT NULL DEFAULT \'\',
+                `user_agent` varchar(500) NOT NULL DEFAULT \'\',
+                `attempted_at` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                KEY `idx_ip_time` (`ip_address`,`attempted_at`),
+                KEY `idx_user_time` (`username`,`attempted_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        } catch (\Exception $e) {
+            error_log('LoginAttempt: table login_attempt is missing and could not be created, failed logins are NOT limited: '.$e->getMessage());
+        }
     }
 
     /**
