@@ -1,123 +1,101 @@
 # OAS
 
-OAS (Online Accounting System) คือระบบหลังบ้านแบบเว็บสำหรับจัดการลูกค้า สินค้าคงคลัง และเอกสารซื้อขายในที่เดียว โดยโค้ดชุดนี้ใช้ PHP + Kotchasan/GCMS ฝั่งเซิร์ฟเวอร์ และ Now.js เป็น SPA frontend สำหรับหน้าใช้งานหลัก
+OAS (Online Accounting System) คือระบบหลังบ้านแบบเว็บสำหรับจัดการลูกค้า สินค้าคงคลัง และเอกสารซื้อขายในที่เดียว ใช้ PHP + Kotchasan/GCMS ฝั่งเซิร์ฟเวอร์ และ Now.js เป็น SPA สำหรับหน้าใช้งาน
 
-รีโปนี้เหมาะกับการนำไปต่อยอดเป็นระบบบริหารงานขาย ระบบสต็อกสินค้า ระบบจัดซื้อ หรือระบบแอดมินภายในองค์กรที่ต้องการหน้าเว็บใช้งานจริงพร้อม API, export, ผู้ใช้หลายสิทธิ์ และเมนูตั้งค่าระบบ
+แจกฟรีภายใต้สัญญาอนุญาต MIT นำไปใช้งานจริงหรือต่อยอดเป็นระบบขาย ระบบสต็อก หรือระบบจัดซื้อได้
 
 ## จุดเด่นของระบบ
 
-- จัดการลูกค้าและซัพพลายเออร์ในโมดูล `customer`
-- จัดการสินค้า หมวดหมู่ สต็อก การเคลื่อนไหวสินค้า และต้นทุนในโมดูล `inventory`
-- จัดการเอกสารสำคัญในโมดูล `order` เช่น Quotation, Receipt, Purchase Order, Returned และ Goods Receipt
-- มีระบบสมาชิก สิทธิ์ผู้ใช้ ภาษา อีเมล API และการตั้งค่า LINE, Telegram, SMS
-- รองรับงาน export ผ่าน `export.php`
-- มี installer สำหรับติดตั้งระบบผ่านเว็บในโฟลเดอร์ `install/`
-- มี frontend bundle ที่ build มาแล้วใน `Now/dist/` จึงสามารถติดตั้งเพื่อใช้งานได้ทันทีโดยไม่ต้อง build ใหม่ทุกครั้ง
+- ลูกค้าและผู้ขาย สินค้า หน่วยขาย หมวดหมู่ สต็อก สมุดบัญชีสินค้า และต้นทุนแบบ FIFO
+- เอกสารซื้อขาย พิมพ์ หรือส่งออกได้ ชนิดเอกสารมาจากแม่แบบในฐานข้อมูล
+- ระบบสมาชิก สิทธิ์ผู้ใช้ ภาษา อีเมล API และการแจ้งเตือนผ่าน LINE, Telegram, SMS
+- ติดตั้งและปรับรุ่นผ่านเว็บในโฟลเดอร์ `install/`
+- ไฟล์ของ Now.js build มาแล้วใน `Now/dist/` จึงใช้งานได้ทันที
+
+## เอกสารที่ติดมากับระบบ
+
+| รหัส | เอกสาร | ฝั่ง | ผลกับสต็อก |
+| --- | --- | --- | --- |
+| `PO` | ใบสั่งซื้อ | ซื้อ | ไม่มี |
+| `IN` | ใบรับสินค้า | ซื้อ | รับเข้า |
+| `QUO` | ใบเสนอราคา | ขาย | ไม่มี |
+| `OUT` | ใบเสร็จรับเงิน | ขาย | ตัดออก |
+| `RET` | ใบคืนสินค้าจากลูกค้า | ขาย | รับเข้า |
 
 ## Tech Stack
 
 | Layer | รายละเอียด |
 | --- | --- |
-| Frontend | Now.js SPA, route หลักอยู่ใน `js/main.js` |
+| Frontend | Now.js SPA, route หลักอยู่ใน `js/main.js` และ `modules/inventory/admin.js` |
 | Backend | PHP + Kotchasan + GCMS |
 | Database | MySQL / MariaDB ผ่าน PDO MySQL |
-| Build tools | Vite, npm scripts ใน `package.json` |
-| Entry points | `index.html`, `api.php`, `export.php`, `line/webhook.php` |
+| Entry points | `index.php`, `api.php`, `export.php`, `line/webhook.php`, `telegram/webhook.php` |
 
-## โมดูลหลัก
+## โมดูล
 
-### `modules/order`
-
-- หน้า dashboard และรายการเอกสาร
-- สร้างและแก้ไขเอกสารซื้อขาย
-- จัดการช่องทางชำระเงินและวิธีจัดส่ง
-- รองรับประเภทเอกสาร `QT`, `RCP`, `PO`, `RET`, `GR`
-
-### `modules/inventory`
-
-- จัดการสินค้าและข้อมูลสินค้า
-- ดู stock movement และ cost layers
-- จัดการหมวดหมู่สินค้าและค่าตั้งต้นของโมดูล
-
-### `modules/customer`
-
-- จัดการข้อมูลลูกค้า
-- ใช้รูปแบบเดียวกันกับ supplier โดยอิงประเภทข้อมูลในระบบ
-
-### `modules/index`
-
-- ระบบ auth, profile, users, permissions
-- หน้าตั้งค่าทั่วไปของระบบ
-- ภาษา, email, API, theme, LINE, Telegram, SMS
+- `modules/inventory` ลูกค้า ผู้ขาย สินค้า สต็อก ต้นทุน เอกสารซื้อขาย และ dashboard
+- `modules/index` สมาชิก สิทธิ์ และการตั้งค่าระบบ
+- `modules/export` หน้าพิมพ์เอกสารและส่งออกไฟล์ ใช้ร่วมกันทุกโมดูล
+- `modules/download` อัปโหลดและดาวน์โหลดไฟล์
+- `modules/timeline` เชื่อมกับ Hub ภายนอก
 
 ## ความต้องการของระบบ
 
-- PHP `7.4` ขึ้นไป
+- PHP `7.4` ขึ้นไป พร้อม PDO MySQL, mbstring, zlib, JSON, XML, OpenSSL, GD, cURL
 - MySQL หรือ MariaDB
-- PHP extensions ที่ installer ตรวจจริง
-  - PDO MySQL
-  - mbstring
-  - zlib
-  - JSON
-  - XML
-  - OpenSSL
-  - GD
-  - cURL
-- สิทธิ์เขียนไฟล์/โฟลเดอร์สำหรับ
-  - `datas/`
-  - `datas/cache/`
-  - `datas/logs/`
-  - `datas/images/`
-  - `settings/`
-  - `settings/config.php`
-  - `settings/database.php`
-- Node.js และ npm เฉพาะงานพัฒนา frontend (`npm run dev`)
+- สิทธิ์เขียนโฟลเดอร์ `datas/` และ `settings/`
+- Node.js เฉพาะงานพัฒนา frontend
 
-## ติดตั้งแบบย่อ
+## ติดตั้ง
 
-1. คัดลอกโปรเจ็กต์ไปไว้ใน web root ของ Apache, Nginx หรือ local PHP stack
+1. คัดลอกโปรเจ็กต์ไปไว้ใน web root ของ Apache หรือ Nginx
 2. ตรวจสอบสิทธิ์เขียนของโฟลเดอร์ `datas/` และ `settings/`
-3. เปิดหน้า `install/` ผ่านเบราว์เซอร์
-4. กรอกข้อมูลผู้ดูแลระบบและข้อมูลฐานข้อมูลตามขั้นตอนบนหน้าจอ
-5. เมื่อติดตั้งเสร็จ ให้ลบโฟลเดอร์ `install/`
-6. ปรับ `DEBUG` ใน `load.php` ให้เหมาะกับ production
-7. เข้าระบบแล้วตรวจสอบบัญชีตัวอย่างที่ installer สร้างไว้ และลบหรือปิดใช้งานหากไม่ต้องใช้
+3. เปิดหน้า `install/` ผ่านเบราว์เซอร์ แล้วกรอกข้อมูลฐานข้อมูลและผู้ดูแลระบบ
+4. ติดตั้งเสร็จแล้วลบโฟลเดอร์ `install/`
 
-## คำสั่งสำหรับพัฒนา
+## ปรับรุ่น
 
-```bash
-npm run dev
-```
+1. สำรองฐานข้อมูล และโฟลเดอร์ `datas/` กับ `settings/`
+2. อัปโหลดไฟล์รุ่นใหม่ทับ รวม `install/`
+3. เปิด `install/` เข้าระบบด้วยผู้ดูแลสูงสุด แล้วลบ `install/`
 
-ไฟล์ใน `Now/dist` เป็นบันเดิลของ Now.js ที่ build มาแล้ว โปรเจ็คนี้ไม่ build Now.js เอง —
-Now.js แก้และ build ที่ [adminframework](https://github.com/goragodwiriya/adminframework) แล้วกระจายมาพร้อม `Now/`
-
-## โครงสร้างสำคัญของโปรเจ็กต์
+## โครงสร้างโปรเจ็กต์
 
 ```text
-index.html          SPA shell หลัก
+index.php           หน้าหลักของ SPA
 js/main.js          ตั้งค่า Now.js, auth, i18n และ router
-api.php             จุดเข้า API หลัก
-export.php          จุดเข้า export/print
-install/            ระบบติดตั้งผ่านเว็บ
-modules/order/      เอกสารซื้อขายและ dashboard
-modules/inventory/  สินค้า สต็อก และต้นทุน
-modules/customer/   ลูกค้าและซัพพลายเออร์
+api.php             จุดเข้า API
+export.php          จุดเข้าหน้าพิมพ์และส่งออก
+install/            ติดตั้งและปรับรุ่นผ่านเว็บ
+modules/            โมดูลของระบบ
 templates/          HTML templates ของหน้าใช้งาน
-Now/                frontend framework และ build sources
+settings/           ค่ากำหนดของไซต์ (สร้างตอนติดตั้ง)
+datas/              ไฟล์อัปโหลด แคช และ log
+Gcms/               ส่วนขยายที่ใช้ร่วมกันหลายโปรเจ็ค
+Kotchasan/ Now/     เฟรมเวิร์ก แก้ที่ adminframework แล้วกระจายมา ไม่แก้ที่นี่
 ```
 
-## Deployment Note
+## เว็บเซิร์ฟเวอร์
 
-ระบบ frontend ใช้ router mode แบบ `history` ใน `js/main.js` ดังนั้นถ้า deploy บน Apache หรือ Nginx ควรตั้งค่า fallback ให้ route ฝั่งหน้าเว็บอย่าง `/orders` หรือ `/inventory-products` กลับมาเปิด `index.html` ได้ โดยไม่ไป rewrite asset files, `api.php`, `export.php` และ `line/`
+Router ทำงานแบบ `history` route ที่ไม่ใช่ไฟล์จริง เช่น `/inventory-orders` ต้องส่งไปที่ `index.php` และ `/api/...` ส่งไปที่ `api.php`
+Apache ใช้กฎใน [.htaccess](.htaccess) ได้เลย ส่วน Nginx ต้องแปลงกฎเอง รวมกฎที่ปิด `datas/` ไม่ให้เปิดแคช log และรันสคริปต์
+
+## สำหรับผู้พัฒนา
+
+```bash
+npm run dev                                   # vite
+php modules/inventory/tests/run.php           # สต็อก ต้นทุน และเอกสาร (สร้างฐานทดสอบเองแล้วลบเมื่อจบ)
+php install/cli-testsecurity.php              # ชุดอื่นอยู่ที่ install/cli-test*.php
+```
+
+Now.js แก้และ build ที่ [adminframework](https://github.com/goragodwiriya/adminframework) แล้วกระจายมาพร้อม `Now/`
 
 ## Security Checklist หลังติดตั้ง
 
 - ลบโฟลเดอร์ `install/`
-- ปรับ `DEBUG` ใน `load.php` ให้ไม่แสดง error บน production
-- ตรวจสอบบัญชีตัวอย่างที่ installer เพิ่มให้อัตโนมัติ เช่น `demo`
+- `DEBUG` ใน `load.php` ต้องเป็น `0` (ค่าเริ่มต้น)
 - ตั้งค่าอีเมลและ API secrets ให้ตรงกับสภาพแวดล้อมจริง
-- สำรองโฟลเดอร์ `datas/` และไฟล์ใน `settings/`
+- สำรองฐานข้อมูล `datas/` และ `settings/` สม่ำเสมอ
 
 ## License
 

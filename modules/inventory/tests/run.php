@@ -2599,9 +2599,13 @@ $flatBefore = isset($siteCfg->authorized) ? $siteCfg->authorized : null;
 unset($siteCfg->authorized);
 $memberImagesBefore = $siteCfg->member_images;
 $img = $siteCfg->stored_img_type;
-$putImage = function ($path) use ($root) {
+// ต้องเป็นรูปจริง ลายเซ็นของสมาชิกตรวจชนิดจากเนื้อไฟล์ก่อนฝังลงเอกสาร · ต่อท้ายด้วย path ให้แต่ละรูปไม่ซ้ำกัน
+$imageBytes = function ($path) {
+    return base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7').$path;
+};
+$putImage = function ($path) use ($root, $imageBytes) {
     @mkdir(dirname($root.'/'.$path), 0777, true);
-    file_put_contents($root.'/'.$path, 'image:'.$path);
+    file_put_contents($root.'/'.$path, $imageBytes($path));
 };
 
 $signer = (int) $db->insert('user', ['username' => 'signer@test', 'password' => '', 'name' => 'ผู้ลงนาม ทดสอบ', 'status' => 1, 'active' => 1]);
@@ -2633,7 +2637,7 @@ $putImage($companySandbox.'signature/'.$signer.$img);
 $authorized = $company::authorized();
 t('ชื่อบนเอกสารมาจากสมาชิกที่เลือก', $authorized['id'] === $signer && $authorized['name'] === 'ผู้ลงนาม ทดสอบ');
 t('ลายเซ็นบนเอกสารมาจากโปรไฟล์ของสมาชิกนั้น',
-    substr($authorized['signature'], -strlen($companySandbox.'signature/'.$signer.$img)) === $companySandbox.'signature/'.$signer.$img);
+    $authorized['signature'] === 'data:image/gif;base64,'.base64_encode($imageBytes($companySandbox.'signature/'.$signer.$img)));
 $siteCfg->company = ['authorized_id' => $staff];
 t('สมาชิกที่ไม่มีลายเซ็นและไม่มีรูปแบบเดิม ได้ลายเซ็นว่าง', $company::authorized()['signature'] === '');
 
@@ -2657,11 +2661,11 @@ t('ไม่ได้ระบุเลย = ไม่มีผู้มีอ�
 t('ยังไม่ได้เลือกสมาชิก ไม่แตะรูปเดิม', $company::adoptLegacySignature(0) === false
     && is_file($root.'/'.$companySandbox.'images/company_signature'.$img));
 t('สมาชิกที่ยังไม่มีลายเซ็น รับรูปเดิมไปเป็นของตัวเอง', $company::adoptLegacySignature($staff) === true
-    && file_get_contents($root.'/'.$companySandbox.'signature/'.$staff.$img) === 'image:'.$companySandbox.'images/company_signature'.$img
+    && file_get_contents($root.'/'.$companySandbox.'signature/'.$staff.$img) === $imageBytes($companySandbox.'images/company_signature'.$img)
     && !is_file($root.'/'.$companySandbox.'images/company_signature'.$img));
 $putImage($companySandbox.'images/company_signature'.$img);
 t('สมาชิกที่มีลายเซ็นอยู่แล้ว เก็บของตัวเองไว้ แล้วลบรูปเดิมที่ถูกแทนแล้ว', $company::adoptLegacySignature($signer) === false
-    && file_get_contents($root.'/'.$companySandbox.'signature/'.$signer.$img) === 'image:'.$companySandbox.'signature/'.$signer.$img
+    && file_get_contents($root.'/'.$companySandbox.'signature/'.$signer.$img) === $imageBytes($companySandbox.'signature/'.$signer.$img)
     && !is_file($root.'/'.$companySandbox.'images/company_signature'.$img));
 
 // หน้าตั้งค่าบริษัท — บันทึกเป็น id และเลิกเก็บชื่อแบบเดิม
@@ -3073,7 +3077,7 @@ include_once ROOT_PATH.'install/db.php';
 include_once ROOT_PATH.'modules/inventory/install/legacy.php';
 $legacyName = $dbname.'_legacy';
 $_lcfg = (include $root.'/settings/database.php')['mysql'];
-$_lpdo = new PDO('mysql:host='.$_lcfg['hostname'].';charset=utf8mb4', $_lcfg['username'], $_lcfg['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$_lpdo = new PDO('mysql:host='.$_lcfg['hostname'].';port='.($_lcfg['port'] ?? 3306).';charset=utf8mb4', $_lcfg['username'], $_lcfg['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $_lpdo->exec("DROP DATABASE IF EXISTS `$legacyName`");
 $_lpdo->exec("CREATE DATABASE `$legacyName` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 register_shutdown_function(function () use ($_lpdo, $legacyName) {
@@ -3301,7 +3305,7 @@ if ($fail > 0) {
 if ($options['keep'] !== true) {
     $cfg = include $root.'/settings/database.php';
     $cfg = $cfg['mysql'];
-    $pdo = new PDO('mysql:host='.$cfg['hostname'].';charset=utf8mb4', $cfg['username'], $cfg['password']);
+    $pdo = new PDO('mysql:host='.$cfg['hostname'].';port='.($cfg['port'] ?? 3306).';charset=utf8mb4', $cfg['username'], $cfg['password']);
     $pdo->exec('DROP DATABASE IF EXISTS `'.$dbname.'`');
 }
 exit($fail > 0 ? 1 : 0);
