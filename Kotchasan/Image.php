@@ -34,7 +34,7 @@ class Image
     /**
      * @var string Path to the font file used for watermark text.
      */
-    public static $fontPath = __DIR__.'/fonts/leelawad.ttf';
+    public static $fontPath = __DIR__.'/fonts/Sarabun-Regular.ttf';
 
     /**
      * Load an image from a file and create an image resource.
@@ -436,7 +436,7 @@ class Image
 
     /**
      * The font to draw text with. The framework folder ships no font, so when the
-     * configured file is missing the Leelawadee font of the Now.js folder beside
+     * configured file is missing the Sarabun font of the Now.js folder beside
      * it is used instead.
      *
      * @param string $font The configured font file
@@ -448,7 +448,7 @@ class Image
         if (is_file((string) $font)) {
             return (string) $font;
         }
-        $fallback = dirname(__DIR__).'/Now/css/fonts/leelawad.ttf';
+        $fallback = dirname(__DIR__).'/Now/css/fonts/sarabun/Sarabun-Regular.ttf';
 
         return is_file($fallback) ? $fallback : (string) $font;
     }
