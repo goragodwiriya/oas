@@ -124,7 +124,7 @@ $text = upgradeReportText($html);
 
 echo $text, "\n";
 
-// exit code สำหรับสคริปต์ทดสอบ
-exit(stripos($text, 'ปรับรุ่นไม่สำเร็จ') !== false
-    || stripos($text, 'ยังปรับรุ่นไม่ได้') !== false
-    || stripos($text, '[FAIL]') !== false ? 1 : 0);
+// exit code สำหรับสคริปต์ : 0 เฉพาะเมื่อตัวปรับรุ่นบอกเองว่าเสร็จ
+// รหัสผ่านผิด เชื่อมฐานข้อมูลไม่ได้ และตรวจก่อนแตะไม่ผ่าน จบโดยไม่มีหัวข้อนี้
+exit(strpos($html, '<h2>ปรับรุ่นเรียบร้อย</h2>') !== false
+    && stripos($text, '[FAIL]') === false ? 0 : 1);
